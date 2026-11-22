@@ -1,0 +1,37 @@
+# ============================================================
+# 看理想 App：去广告 + VIP 与播放兼容（Quantumult X 适配模块）
+#
+# 来源：https://github.com/Aioneas/Surge/blob/main/Module/kanlixiang.app.sgmodule
+# 适用：看理想 v4.14.5 / v4.17.0（上游实测版本）
+#
+# 与上游的差异只有三处，其余规则与脚本地址保持一致：
+#   1. 上游两条 [Map Local] 用 base64 data，QX 会转成 echo-response <数据块>
+#      并按本地文件名查找而报“文件不存在”，这里改为 QX 原生等价写法。
+#   2. VIP 解锁脚本正文使用 Surge 的 $persistentStore，QX 会抛错退出，
+#      改用本仓库 QuantumultX/Scripts/klx_app_video_compat.qx.js。
+#   3. hostname 由 %APPEND% 改为普通写法，并同时写进配置文件，保证 MitM 生效。
+#
+# 本文件已是 QX 原生语法，引用时使用 opt-parser=false。
+# 上游更新模块时，需手工同步下列规则与适配脚本。
+# ============================================================
+
+# 开屏广告：保留原 status 字段并返回空列表（替代 base64 Map Local）
+^https?://api\.vistopia\.com\.cn/api/v2/home/advertisement(\?|$) url jsonjq-response-body '.data = []'
+# 开屏弹窗：404（替代 base64 Map Local）
+^https?://api\.vistopia\.com\.cn/api/v2/other/pop-up(\?|$) url reject
+# 首页信息流：移除商品广告卡片、新人会员推广及商品轮播
+^https?://api\.vistopia\.com\.cn/api/v2/home/header-new(\?|$) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/main/Script/klx_no_ads.js
+# 全局配置：清除 advertisements[] / dialog
+^https?://api\.vistopia\.com\.cn/api/v2/other/config(\?|$) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/main/Script/klx_no_ads.js
+# 会员购买 H5：隐藏套餐购买区与底部购买栏
+^https?://shop\.vistopia\.com\.cn/vip_rights(?:\?|$) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/b29d585e7953968337272a9e0f74a83676602e56/Script/klx_vip_page_hide_purchase.js
+# APP 下载链路：补齐下载入队依赖的元数据与批量播放凭证
+^https?://api\.vistopia\.com\.cn/api/v2/(services/articles-play-token(\?|$)|content/batch(\?|$)) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/main/Script/klx_app_download_unlock.js?v=20260814g
+# 节目目录页：修正目录锁态，已解锁章节直接点播
+^https?://api\.vistopia\.com\.cn/api/v2/content/(content-show/\d+|article_list(\?|$)) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/main/Script/klx_app_catalog_unlock.js
+# 资料页：去推广昵称
+^https?://api\.vistopia\.com\.cn/api/v2/user/profile(\?|$) url script-response-body https://raw.githubusercontent.com/Aioneas/Surge/main/Script/klx_profile_clean.js
+# VIP 解锁与视频播放兼容：使用本仓库的 QX 适配版
+^https?://api\.vistopia\.com\.cn/api/v2/(reader/(section-detail|detail)|user/home|vip/buy-list|services/play-token(?!\?library_article_id=)) url script-response-body https://raw.githubusercontent.com/tickmao/Rules/qx-scripts/QuantumultX/Scripts/klx_app_video_compat.qx.js
+
+hostname = api.vistopia.com.cn, shop.vistopia.com.cn
