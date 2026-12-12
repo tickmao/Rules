@@ -60,14 +60,12 @@ function writeStore(key, value) {
 }
 
 // ---------- 通知 ----------
-function notify(title, subtitle, body, url) {
+function notify(title, subtitle, body) {
   try {
     if (IS_QX) {
       $notify(title, subtitle, body);
-    } else if (IS_LOON) {
-      $notification.post(title, subtitle, body, { openUrl: url, "auto-dismiss": 5 });
     } else {
-      $notification.post(title, subtitle, body, { url: url });
+      $notification.post(title, subtitle, body);
     }
   } catch (e) {
     log("notify error: " + e);
@@ -155,7 +153,7 @@ async function main() {
     const r = await checkCode(code);
 
     if (r.status === "available" && prev !== "available") {
-      notify("TestFlight 有名额", code, "点击前往加入 " + code, "https://testflight.apple.com/join/" + code);
+      notify("TestFlight 有名额", code, "点击加入 https://testflight.apple.com/join/" + code);
       log(code + " available");
     } else if (r.status === "invalid") {
       log(code + " invalid/404");
